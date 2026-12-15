@@ -1,5 +1,5 @@
-const CACHE = 'math-planet-v1';   // change to v2, v3... whenever you update index.html
-const FILES = ['./', './index.html'];
+const CACHE = 'hk-songs-v1';   // change to v2, v3... whenever you update the game
+const FILES = ['./songs.html', './songs-game.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
