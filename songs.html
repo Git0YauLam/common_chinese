@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎵 香港歌詞大冒險</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang HK","Noto Sans HK",sans-serif;background:#fdf6e3;color:#333}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:10px 14px;background:#ff7a59;color:#fff;font-size:20px}
+.top b{flex:1}
+.back{background:#fff3;border:0;color:#fff;font-size:22px;border-radius:10px;padding:4px 12px;margin:0}
+.body{padding:14px;max-width:760px;margin:auto;padding-bottom:230px}
+button{font:inherit;font-size:18px;border:0;border-radius:14px;padding:12px 16px;margin:4px;background:#4a90e2;color:#fff;cursor:pointer}
+button.alt{background:#8e7cc3}button.ok{background:#3cb371}button.warn{background:#e67e22}button.gray{background:#999}
+button:disabled{opacity:.4}
+.card{background:#fff;border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 3px 8px #0001}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.place{background:#fff;border-radius:18px;padding:14px;text-align:center;box-shadow:0 3px 8px #0001;cursor:pointer}
+.place .e{font-size:44px}
+.bar{height:22px;background:#eee;border-radius:11px;overflow:hidden;margin-top:6px}
+.bar div{height:100%;background:linear-gradient(90deg,#ffb347,#ff5e62)}
+.ans{width:100%;font-size:28px;padding:12px;border:3px solid #4a90e2;border-radius:14px;margin:10px 0}
+.chars{font-size:32px;line-height:1.7;letter-spacing:2px}
+.chars span{padding:0 2px;border-radius:6px}
+.lc{font-size:28px;letter-spacing:4px;line-height:1.6;word-break:break-all;margin:6px 0}
+.big{font-size:30px;color:#ff5e62}
+.good{background:#c8f7c5}.bad{background:#ffc9c9;color:#c00;text-decoration:underline}
+.pm{display:inline-block;font-size:32px;padding:4px 8px;margin:3px;border:2px solid #ccc;border-radius:10px;background:#fff;cursor:pointer}
+.pm.x{background:#ffc9c9;border-color:#c00}
+.blank{display:inline-block;min-width:1.2em;border-bottom:3px solid #ff5e62}
+.line{padding:6px 8px;border-radius:8px;font-size:20px;cursor:pointer}
+.line.now{background:#fff3b0;font-weight:bold}
+.hint{color:#888}
+.song{display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:8px}
+textarea{width:100%;font-size:18px;padding:10px;border-radius:12px;border:2px solid #ccc}
+input.txt{width:100%;font-size:16px;padding:10px;border-radius:10px;border:2px solid #ccc}
+#ytwrap{display:none;position:fixed;right:8px;bottom:8px;width:min(340px,60vw);aspect-ratio:16/9;z-index:50;border-radius:12px;overflow:hidden;box-shadow:0 4px 14px #0004;background:#000}
+#ytwrap iframe{width:100%;height:100%}
+.fly{position:fixed;font-size:36px;z-index:99;pointer-events:none;animation:fly 1.6s ease-out forwards}
+@keyframes fly{from{transform:translateY(0) rotate(0);opacity:1}to{transform:translateY(-70vh) rotate(360deg);opacity:0}}
+.pop{animation:pop .5s}@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div style="padding:24px;font-size:18px;line-height:1.7">
+  ⏳ 載入中…<br><br>
+  如果一直停喺呢度，即係程式冇行到：<br>
+  ① 要用 <b>Safari</b> 開 GitHub Pages 網址<br>（例如 https://你的名.github.io/你的repo/songs.html）<br>
+  ② 唔好喺「檔案」App 或者 GitHub 程式碼頁面直接開<br>
+  ③ 檢查程式最後一行係咪 &lt;/html&gt;（可能冇複製晒）
+ </div>
+</div>
+<div id="ytwrap"><div id="yt"></div></div>
+
+<script>
+/* 出錯時顯示紅色訊息（方便截圖） */
+window.onerror=function(msg,src,line){
+  if(window.__ok||msg==='Script error.')return;
+  var a=document.getElementById('app');
+  if(a)a.innerHTML='<div style="margin:20px;padding:20px;background:#fee;color:#c00;border-radius:12px;font-size:18px">⚠️ 程式出錯：<br><b>'+msg+'</b><br>（第 '+line+' 行）<br><br>請截圖俾我睇。</div>';
+};
+</script>
+
+<script>
+/* =====================================================================
+   🎵 第 1 部分：歌曲清單  ←←← 你主要改呢度
+   ---------------------------------------------------------------------
+   每首歌：
+     yt:''       ← 喺兩個 ' 之間貼 YouTube 連結
+     lyrics:``   ← 喺兩個 ` 之間貼歌詞，每句一行
+                   （# 開頭嘅行會被忽略）
+     times:[]    ← 唔使自己填，用遊戲「⏱️ 對時間」整
+   ⚠️ 歌詞入面唔好有 ` 呢個符號
+   ⚠️ GitHub repo 係 Public 嘅話，寫喺度嘅歌詞人人都睇到。
+      想保密：呢度留空，改用遊戲「✏️ 輸入歌詞」（只存喺 iPad）
+   ===================================================================== */
+const SONGS = [
+// ---------- 🧸 童謠（已有歌詞，可以即刻試）----------
+{id:'k01', cat:'kids', place:'tram', title:'落雨大', artist:'廣東童謠',
+ yt:'', times:[],
+ lyrics:`
+落雨大，水浸街
+阿哥擔柴上街賣
+阿嫂出街著花鞋
+花鞋花襪花腰帶
+珍珠蝴蝶兩邊排
+`},
+{id:'k02', cat:'kids', place:'taio', title:'氹氹轉', artist:'廣東童謠',
+ yt:'', times:[],
+ lyrics:`
+氹氹轉，菊花園
+炒米餅，糯米團
+阿媽叫我睇龍船
+我唔睇，睇雞仔
+雞仔大，拎去賣
+賣得幾多錢
+`},
+
+// ---------- 🎬 卡通主題曲 ----------
+{id:'c01', cat:'cartoon', place:'disney', title:'叮噹', artist:'卡通主題曲',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'c02', cat:'cartoon', place:'disney', title:'IQ博士', artist:'卡通主題曲',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'c03', cat:'cartoon', place:'oceanpark', title:'龍珠', artist:'卡通主題曲',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'c04', cat:'cartoon', place:'kaitak', title:'足球小將', artist:'卡通主題曲',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'c05', cat:'cartoon', place:'stanley', title:'櫻桃小丸子', artist:'卡通主題曲',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'c06', cat:'cartoon', place:'kaitak', title:'超人迪加', artist:'卡通主題曲',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'c07', cat:'cartoon', place:'oceanpark', title:'寵物小精靈', artist:'陳奕迅（卡通主題曲）',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'c08', cat:'cartoon', place:'peak', title:'美少女戰士', artist:'卡通主題曲',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'c09', cat:'cartoon', place:'bigbuddha', title:'聰明的一休', artist:'卡通主題曲',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'c10', cat:'cartoon', place:'stanley', title:'蠟筆小新', artist:'卡通主題曲',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'c11', cat:'cartoon', place:'disney', title:'多啦A夢', artist:'卡通主題曲',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'c12', cat:'cartoon', place:'tst', title:'名偵探柯南', artist:'卡通主題曲',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'c13', cat:'cartoon', place:'saikung', title:'忍者小靈精', artist:'卡通主題曲',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'c14', cat:'cartoon', place:'saikung', title:'幪面超人', artist:'卡通主題曲',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+
+// ---------- 💪 勵志金曲 ----------
+{id:'l01', cat:'lift', place:'lionrock', title:'獅子山下', artist:'羅文',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l02', cat:'lift', place:'peak', title:'海闊天空', artist:'Beyond',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l03', cat:'lift', place:'lionrock', title:'光輝歲月', artist:'Beyond',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l04', cat:'lift', place:'lamma', title:'真的愛你', artist:'Beyond',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l05', cat:'lift', place:'taimo', title:'不再猶豫', artist:'Beyond',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l06', cat:'lift', place:'taimo', title:'大地', artist:'Beyond',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l07', cat:'lift', place:'bigbuddha', title:'男兒當自強', artist:'林子祥',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l08', cat:'lift', place:'kaitak', title:'真的漢子', artist:'林子祥',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l09', cat:'lift', place:'bigbuddha', title:'萬里長城永不倒', artist:'羅文',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l10', cat:'lift', place:'victoria', title:'東方之珠', artist:'羅大佑',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l11', cat:'lift', place:'lamma', title:'沉默是金', artist:'張國榮、許冠傑',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l12', cat:'lift', place:'saikung', title:'紅日', artist:'李克勤',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l13', cat:'lift', place:'kaitak', title:'我的驕傲', artist:'容祖兒',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l14', cat:'lift', place:'victoria', title:'祝福', artist:'張學友',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l15', cat:'lift', place:'mongkok', title:'朋友', artist:'譚詠麟',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l16', cat:'lift', place:'stanley', title:'漫步人生路', artist:'鄧麗君',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'l17', cat:'lift', place:'victoria', title:'同舟之情', artist:'許冠傑',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+
+// ---------- 🎤 陳奕迅 ----------
+{id:'e01', cat:'eason', place:'tst', title:'任我行', artist:'陳奕迅',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'e02', cat:'eason', place:'tram', title:'與我常在', artist:'陳奕迅',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'e03', cat:'eason', place:'lamma', title:'葡萄成熟時', artist:'陳奕迅',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'e04', cat:'eason', place:'tst', title:'陀飛輪', artist:'陳奕迅',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'e05', cat:'eason', place:'saikung', title:'單車', artist:'陳奕迅',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'e06', cat:'eason', place:'taio', title:'苦瓜', artist:'陳奕迅',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'e07', cat:'eason', place:'tram', title:'歲月如歌', artist:'陳奕迅',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'e08', cat:'eason', place:'mongkok', title:'Shall We Talk', artist:'陳奕迅',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'e09', cat:'eason', place:'mongkok', title:'最佳損友', artist:'陳奕迅',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'e10', cat:'eason', place:'tram', title:'黃金時代', artist:'陳奕迅',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+
+// ---------- ⭐ 新一代 ----------
+{id:'n01', cat:'newgen', place:'kaitak', title:'Warrior', artist:'MIRROR',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'n02', cat:'newgen', place:'kaitak', title:'We All Are', artist:'MIRROR',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'n03', cat:'newgen', place:'victoria', title:'蒙著嘴說愛你', artist:'姜濤',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'n04', cat:'newgen', place:'mongkok', title:'下一站天后', artist:'Twins',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+
+// ---------- ✝️ 詩歌（請揀粵語版）----------
+{id:'h01', cat:'hymn', place:'church', title:'奇異恩典', artist:'詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h02', cat:'hymn', place:'church', title:'祢的信實廣大', artist:'詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h03', cat:'hymn', place:'taimo', title:'這是天父世界', artist:'詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h04', cat:'hymn', place:'church', title:'有福的確據', artist:'詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h05', cat:'hymn', place:'church', title:'耶穌恩友', artist:'詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h06', cat:'hymn', place:'cheungchau', title:'數算主恩', artist:'詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h07', cat:'hymn', place:'cheungchau', title:'我知誰掌管明天', artist:'詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h08', cat:'hymn', place:'church', title:'當轉眼仰望耶穌', artist:'詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h09', cat:'hymn', place:'cheungchau', title:'我心靈得安寧', artist:'詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h10', cat:'hymn', place:'church', title:'聖哉聖哉聖哉', artist:'詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h11', cat:'hymn', place:'church', title:'耶穌愛我', artist:'兒童詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h12', cat:'hymn', place:'taimo', title:'你真偉大', artist:'詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h13', cat:'hymn', place:'church', title:'平安夜', artist:'聖誕詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h14', cat:'hymn', place:'church', title:'普世歡騰', artist:'聖誕詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h15', cat:'hymn', place:'church', title:'齊來崇拜', artist:'聖誕詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h16', cat:'hymn', place:'church', title:'主禱文', artist:'詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h17', cat:'hymn', place:'taio', title:'全因為祢', artist:'詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+{id:'h18', cat:'hymn', place:'cheungchau', title:'Superhero（粵語兒童版）', artist:'兒童詩歌',
+ yt:'', times:[],
+ lyrics:`
+# 👇 喺下面貼歌詞
+`},
+
+// ---------- ➕ 想加新歌？複製下面 4 行，拎走 // ，改 id（唔可以重複）----------
+// {id:'x01', cat:'lift', place:'peak', title:'歌名', artist:'歌手',
+//  yt:'', times:[],
+//  lyrics:`
+// `},
+];
+
+/* =====================================================================
+   📋 第 2 部分（可選）：字詞表 —— 「🎯 補漏任務」用
+   將「香港小學學習字詞表」嘅詞語貼喺兩個 ` 之間
+   （空格、逗號、換行分隔都得）。亦可以喺「⚙️ 家長設定」貼。
+   ===================================================================== */
+const WORD_LIST = `
+`;
+
+/* =====================================================================
+   🗺️ 地點（一般唔使改）
+   ===================================================================== */
+const PLACES = {
+  disney:{e:'🏰',n:'迪士尼樂園',f:'香港迪士尼樂園喺2005年開幕，喺大嶼山竹篙灣。'},
+  oceanpark:{e:'🐼',n:'海洋公園',f:'海洋公園喺1977年開幕，有大熊貓同纜車。'},
+  peak:{e:'🚡',n:'太平山頂',f:'山頂纜車1888年通車，係亞洲最早嘅纜索鐵路之一。'},
+  lionrock:{e:'🦁',n:'獅子山',f:'山頂好似一隻伏低嘅獅子。《獅子山下》代表香港人同舟共濟嘅精神。'},
+  tst:{e:'🌃',n:'尖沙咀',f:'尖沙咀海旁有星光大道，夜晚可以睇「幻彩詠香江」燈光表演。'},
+  victoria:{e:'⛴️',n:'維多利亞港',f:'天星小輪喺十九世紀已經喺維港行駛，到今日仲有。'},
+  tram:{e:'🚋',n:'叮叮電車',f:'香港電車1904年通車，係全世界仍然行駛中最大嘅雙層電車車隊。'},
+  mongkok:{e:'👟',n:'旺角',f:'旺角有波鞋街、金魚街同女人街，係世界上人口最密集嘅地方之一。'},
+  stanley:{e:'🏖️',n:'赤柱',f:'赤柱有美利樓、卜公碼頭、沙灘同市集。'},
+  cheungchau:{e:'🥟',n:'長洲',f:'長洲太平清醮有「搶包山」比賽，啲包叫平安包。'},
+  taio:{e:'🐬',n:'大澳',f:'大澳有好多棚屋，叫做「香港威尼斯」，有機會見到中華白海豚。'},
+  bigbuddha:{e:'🗿',n:'昂坪',f:'天壇大佛1993年落成，要行268級樓梯先上到。'},
+  saikung:{e:'🏝️',n:'西貢',f:'西貢有世界地質公園，有好多六角形嘅火山岩石柱。'},
+  lamma:{e:'🐟',n:'南丫島',f:'南丫島冇私家車，大家行路或者踩單車。'},
+  taimo:{e:'⛰️',n:'大帽山',f:'大帽山高957米，係香港最高嘅山。'},
+  kaitak:{e:'🏟️',n:'啟德',f:'以前係香港機場，而家有啟德體育園，主場館可以坐五萬人。'},
+  church:{e:'⛪',n:'聖約翰座堂',f:'聖約翰座堂喺中環，1849年建成，係香港最古老嘅教堂之一。'},
+};
+const CATS={kids:'🧸 童謠',cartoon:'🎬 卡通',lift:'💪 勵志',eason:'🎤 陳奕迅',newgen:'⭐ 新一代',hymn:'✝️ 詩歌'};
+
+</script>
+<script src="songs-game.js"></script>
+</body>
+</html>
